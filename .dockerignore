@@ -1,0 +1,10 @@
+.env
+venv/
+__pycache__/
+.git/
+*.pt
+*.pdf
+*.docx
+collab_v1/
+imgs/capturas/
+imgs/video.webm

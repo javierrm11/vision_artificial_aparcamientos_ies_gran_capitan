@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: bot-aparcamiento
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeploy: true   # CI/CD: cada push a main vuelve a desplegar
+    envVars:
+      - key: TELEGRAM_TOKEN
+        sync: false      # se pide en el panel de Render, no se guarda en el repo
+      - key: WEBHOOK_SECRET
+        generateValue: true

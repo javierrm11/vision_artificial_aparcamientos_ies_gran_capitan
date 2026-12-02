@@ -7,6 +7,7 @@ parámetros analíticos del sistema con los valores calibrados por el equipo.
 ================================================================================
 """
 
+import os
 from pathlib import Path
 
 # ── CONFIGURACIÓN DE ARCHIVOS Y RUTAS DE CONTROL ORIGINALES ──────────────────
@@ -18,7 +19,8 @@ NUM_PLAZAS        = 22                          # Capacidad nominal del parking 
 # ── PARÁMETROS ANALÍTICOS DE INTELIGENCIA ARTIFICIAL ORIGINALES ──────────────
 CONF_UMBRAL       = 0.15                        # Confianza mínima YOLO adaptada al entorno
 SOLAPAMIENTO_MIN  = 0.10                        # Fracción mínima del bbox dentro del ROI (0.0-1.0)
-MODELO_YOLO       = "yolo11x.pt"                # Modelo base 11x
+# Modelo base 11x en local. En el servidor (512 MB de RAM) se define MODELO_YOLO=yolo11n.pt
+MODELO_YOLO       = os.getenv("MODELO_YOLO", "yolo11x.pt")
 
 # ── PALETA CROMÁTICA GLOBAL BGR (OpenCV) ORIGINAL ────────────────────────────
 COL_LIBRE         = (0, 220, 80)                # Verde  — zona con plazas libres
