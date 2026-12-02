@@ -13,6 +13,7 @@ Implementa un diseño de ejecución asíncrona para soportar concurrencia masiva
 ================================================================================
 """
 
+import hashlib
 import io
 import os
 import itertools
@@ -150,6 +151,14 @@ async def msg_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await cmd_estado(update, context)
 
 
+def _secret_token_valido(secreto: str | None) -> str | None:
+    """Telegram solo admite A-Z, a-z, 0-9, '_' y '-' en el secret token.
+    Se convierte cualquier valor (p. ej. el generado por Render) a un hash hexadecimal válido."""
+    if not secreto:
+        return None
+    return hashlib.sha256(secreto.encode()).hexdigest()
+
+
 def main():
     # Recuperación segura del token cifrado de la API
     token = os.getenv("TELEGRAM_TOKEN")
@@ -183,7 +192,7 @@ def main():
             url_path="telegram",
             webhook_url=f"{webhook_url.rstrip('/')}/telegram",
             # Token secreto opcional: Telegram lo envía en cada petición y se rechazan las que no lo traigan
-            secret_token=os.getenv("WEBHOOK_SECRET"),
+            secret_token=_secret_token_valido(os.getenv("WEBHOOK_SECRET")),
         )
     else:
         print("▸ [SERVIDOR] Bot de Telegram desplegado con éxito. Escuchando peticiones...")
