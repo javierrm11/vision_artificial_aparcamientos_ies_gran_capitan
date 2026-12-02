@@ -15,7 +15,7 @@ Implementa un diseño de ejecución asíncrona para soportar concurrencia masiva
 
 import io
 import os
-import random
+import itertools
 import cv2
 from pathlib import Path
 from dotenv import load_dotenv
@@ -35,8 +35,10 @@ from detector_yolo import (
 # Cargamos el archivo de entorno local con las credenciales de seguridad (.env)
 load_dotenv()
 
-# Dataset de simulación visual: El bot seleccionará aleatoriamente un frame para simular transmisiones en vivo.
+# Dataset de simulación visual: el bot recorre los frames en orden (1 → 2 → 3 → 1 ...)
+# para simular una transmisión en vivo que va cambiando en cada consulta.
 IMAGENES = [Path(f"imgs/{i}.png") for i in range(1, 4)]
+_ciclo_imagenes = itertools.cycle(IMAGENES)
 
 
 # ── FASE DE INICIALIZACIÓN DEL SERVICIO (SINGLETON DE CARGA ÚNICA) ───────────
@@ -60,8 +62,8 @@ def analizar_imagen() -> tuple[dict, bytes]:
     Simula la captura de la webcam, ejecuta la inferencia predictiva de YOLOv8
     y computa la matriz visual resultante mapeada en un flujo de bytes en memoria.
     """
-    # 1. Simulación del flujo de la cámara IP (Selección pseudoaleatoria)
-    imagen_path = random.choice(IMAGENES)
+    # 1. Simulación del flujo de la cámara IP (rotación secuencial 1 → 2 → 3)
+    imagen_path = next(_ciclo_imagenes)
     frame = cv2.imread(str(imagen_path))
     if frame is None:
         raise FileNotFoundError(f"Fallo de E/S: No se pudo capturar el dispositivo de vídeo en {imagen_path}")
