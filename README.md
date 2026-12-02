@@ -38,7 +38,7 @@ venv\Scripts\activate        # Windows
 ```
 
 ```bash
-pip install ultralytics opencv-python numpy "python-telegram-bot[webhooks]" python-dotenv
+pip install ultralytics opencv-python numpy python-telegram-bot python-dotenv
 ```
 
 El modelo `yolo11x.pt` se descarga automáticamente la primera vez.

@@ -13,7 +13,6 @@ Implementa un diseño de ejecución asíncrona para soportar concurrencia masiva
 ================================================================================
 """
 
-import hashlib
 import io
 import os
 import itertools
@@ -151,14 +150,6 @@ async def msg_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await cmd_estado(update, context)
 
 
-def _secret_token_valido(secreto: str | None) -> str | None:
-    """Telegram solo admite A-Z, a-z, 0-9, '_' y '-' en el secret token.
-    Se convierte cualquier valor (p. ej. el generado por Render) a un hash hexadecimal válido."""
-    if not secreto:
-        return None
-    return hashlib.sha256(secreto.encode()).hexdigest()
-
-
 def main():
     # Recuperación segura del token cifrado de la API
     token = os.getenv("TELEGRAM_TOKEN")
@@ -176,29 +167,9 @@ def main():
     # Escucha activa de texto plano (Cualquier mensaje activa el pipeline)
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, msg_handler))
 
-    # MODO DE DESPLIEGUE:
-    # - En local (sin WEBHOOK_URL): Long Polling, el bot pregunta a Telegram si hay mensajes.
-    # - En la nube (con WEBHOOK_URL): Webhook, Telegram envía cada mensaje a nuestra URL.
-    #   Así el servidor puede dormirse cuando no hay uso y despertar al llegar un mensaje.
-    # Render define RENDER_EXTERNAL_URL automáticamente, así que allí no hay que configurar nada.
-    webhook_url = os.getenv("WEBHOOK_URL") or os.getenv("RENDER_EXTERNAL_URL")
-
-    if webhook_url:
-        port = int(os.getenv("PORT", "8443"))
-        print(f"▸ [SERVIDOR] Modo webhook en {webhook_url}/telegram (puerto {port})")
-        app.run_webhook(
-            listen="0.0.0.0",
-            port=port,
-            url_path="telegram",
-            webhook_url=f"{webhook_url.rstrip('/')}/telegram",
-            # Token secreto opcional: Telegram lo envía en cada petición y se rechazan las que no lo traigan
-            secret_token=_secret_token_valido(os.getenv("WEBHOOK_SECRET")),
-        )
-    else:
-        print("▸ [SERVIDOR] Bot de Telegram desplegado con éxito. Escuchando peticiones...")
-        # Arranca el bucle infinito de escucha por sondeo activo (Long Polling).
-        # Si había un webhook configurado en Telegram, run_polling lo desactiva automáticamente.
-        app.run_polling()
+    print("▸ [SERVIDOR] Bot de Telegram desplegado con éxito. Escuchando peticiones...")
+    # Arranca el bucle infinito de escucha por sondeo activo (Long Polling)
+    app.run_polling()
 
 
 if __name__ == "__main__":
