@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+﻿FROM python:3.11-slim
 
 # Librerías del sistema que necesita OpenCV
 RUN apt-get update \
@@ -7,7 +7,7 @@ RUN apt-get update \
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    MODELO_YOLO=yolo11n.pt \
+    MODELO_YOLO=yolo11x.pt \
     OMP_NUM_THREADS=1 \
     YOLO_CONFIG_DIR=/tmp/Ultralytics
 
@@ -22,6 +22,6 @@ RUN pip install -r requirements.txt \
 COPY . .
 
 # Descarga el modelo durante el build para que no se descargue en cada arranque
-RUN python -c "from ultralytics import YOLO; YOLO('yolo11n.pt')"
+RUN python -c "from ultralytics import YOLO; YOLO('yolo11x.pt')"
 
 CMD ["python", "bot_telegram.py"]
