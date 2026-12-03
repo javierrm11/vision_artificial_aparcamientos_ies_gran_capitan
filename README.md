@@ -12,12 +12,14 @@ marcar_plazas.py  →  spots.json  →  detector_yolo.py  →  bot_telegram.py
 ```
 
 1. **`marcar_plazas.py`**: se ejecuta una sola vez para dibujar polígonos (zonas ROI) sobre una captura del aparcamiento. Guarda las zonas en `imgs/spots.json`.
-2. **`detector_yolo.py`**: carga las zonas y analiza una imagen con YOLO11x. Calcula `Libres = NUM_PLAZAS − coches_detectados` y guarda el resultado en `imgs/estado_actual.json`.
-3. **`bot_telegram.py`**: bot de Telegram que, al recibir `/estado`, elige una imagen al azar entre `imgs/1.png`–`imgs/4.png`, ejecuta la detección y responde con la foto anotada y las plazas libres.
+2. **`detector_yolo.py`**: carga las zonas y analiza una imagen, un vídeo o la webcam con YOLO11x. Calcula `Libres = NUM_PLAZAS − coches_detectados` y guarda el resultado en `imgs/estado_actual.json`.
+3. **`bot_telegram.py`**: bot de Telegram que, al recibir `/estado`, analiza la siguiente imagen de prueba (rotando en orden `imgs/1.png` → `2.png` → `3.png` → `1.png`…) y responde con la foto anotada y las plazas libres.
+
+Todos los parámetros (número de plazas, umbrales, modelo, colores) están centralizados en **`config.py`**.
 
 ### Detección de solapamiento
 
-El sistema no usa el centro del bounding box para decidir si un coche ocupa una plaza. En su lugar calcula el **porcentaje del bbox que está dentro del polígono ROI** mediante una máscara de píxeles. Solo cuenta el coche si supera `SOLAPAMIENTO_MIN` (por defecto 20 %).
+El sistema no usa el centro del bounding box para decidir si un coche ocupa una plaza. En su lugar calcula el **porcentaje del bbox que está dentro del polígono ROI** mediante una máscara de píxeles. Solo cuenta el coche si supera `SOLAPAMIENTO_MIN` (por defecto 10 %).
 
 ```
 Libres   = NUM_PLAZAS − objetos con solapamiento ≥ SOLAPAMIENTO_MIN
@@ -28,7 +30,7 @@ Ocupadas = NUM_PLAZAS − Libres
 
 ## Requisitos
 
-- Python 3.8+
+- Python 3.9+
 - Entorno virtual recomendado
 
 ```bash
@@ -49,20 +51,23 @@ El modelo `yolo11x.pt` se descarga automáticamente la primera vez.
 
 ```
 aparcamiento/
+├── config.py                 # Configuración centralizada (plazas, umbrales, modelo, colores)
 ├── marcar_plazas.py          # Herramienta para marcar zonas ROI
-├── detector_yolo.py          # Detector principal (imagen)
+├── detector_yolo.py          # Detector principal (imagen, vídeo o webcam)
 ├── bot_telegram.py           # Bot de Telegram
+├── collab_v1/                # Primera versión en notebook (Google Colab)
 ├── .env                      # Token del bot (no subir al repositorio)
 ├── .gitignore
 ├── yolo11x.pt                # Modelo YOLO11x (se descarga automáticamente)
 └── imgs/
-    ├── 1.png                 # Imágenes de prueba del aparcamiento
+    ├── 1.png                 # Imágenes de prueba del aparcamiento (capturas de la cámara)
     ├── 2.png
     ├── 3.png
-    ├── 4.png
+    ├── video.webm            # Vídeo de prueba de la misma cámara
+    ├── ejemplo1-3.png        # Ejemplos de salida para este README
     ├── spots.json            # Zonas ROI guardadas
     ├── estado_actual.json    # Estado más reciente (generado automáticamente)
-    └── capturas/             # Capturas históricas (generadas con G)
+    └── capturas/             # Histórico (al analizar una imagen o pulsar G en vídeo)
         ├── captura_YYYYMMDD_HHMMSS.png
         └── estado_YYYYMMDD_HHMMSS.json
 ```
@@ -92,22 +97,34 @@ Cada zona representa un **grupo de plazas**. Al cerrar cada zona, la consola pre
 
 ---
 
-## Paso 2 — Ejecutar el detector (imagen estática)
+## Paso 2 — Ejecutar el detector
+
+El modo se elige solo según la fuente: imagen, vídeo o webcam.
 
 ```bash
-python detector_yolo.py --fuente imgs/1.png
+python detector_yolo.py --fuente imgs/1.png        # Imagen estática
+python detector_yolo.py --fuente imgs/video.webm   # Vídeo (se repite en bucle)
+python detector_yolo.py                            # Webcam (cámara 0)
 ```
 
 ### Opciones
 
 | Argumento | Por defecto | Descripción |
 |-----------|-------------|-------------|
-| `--fuente` | `0` | Ruta a la imagen |
-| `--conf` | `0.30` | Confianza mínima YOLO (0.0 – 1.0) |
-| `--visual` | off | Guardar imagen anotada en `imgs/capturas/` |
+| `--fuente` | `0` | Ruta a una imagen o vídeo, o número de webcam |
+| `--conf` | `0.15` (`CONF_UMBRAL`) | Confianza mínima YOLO (0.0 – 1.0) |
+| `--cada` | `5` | En vídeo/webcam, analiza 1 de cada N fotogramas |
+| `--visual` | off | En imagen, guarda también la imagen anotada en `imgs/capturas/` |
 | `--spots` | `imgs/spots.json` | Ruta al archivo de zonas |
 
-Al ejecutar, genera automáticamente `imgs/estado_actual.json` con el resultado.
+En modo imagen genera `imgs/estado_actual.json` y guarda el estado en `imgs/capturas/`.
+
+### Controles en vídeo/webcam
+
+| Tecla | Acción |
+|-------|--------|
+| `G` | Guardar captura anotada y estado en `imgs/capturas/` |
+| `Q` / `ESC` | Salir |
 
 ---
 
@@ -134,15 +151,15 @@ python bot_telegram.py
 | Comando | Acción |
 |---------|--------|
 | `/start` | Mensaje de bienvenida |
-| `/estado` | Analiza una imagen al azar y devuelve la foto anotada con plazas libres/ocupadas |
+| `/estado` | Analiza la siguiente imagen de prueba y devuelve la foto anotada con plazas libres/ocupadas |
 | `/plazas` | Igual que `/estado` |
 | Cualquier texto | Igual que `/estado` |
 
 ### Comportamiento al recibir `/estado`
 
 1. Responde "🔍 Analizando aparcamiento..."
-2. Elige aleatoriamente una imagen entre `imgs/1.png`, `imgs/2.png`, `imgs/3.png` e `imgs/4.png`
-3. Ejecuta YOLO11x sobre ella
+2. Toma la siguiente imagen de la rotación `imgs/1.png` → `imgs/2.png` → `imgs/3.png` → `imgs/1.png`… (simula una cámara en directo que cambia en cada consulta; la rotación empieza por la 1 al arrancar el bot)
+3. Ejecuta YOLO11x sobre ella (el modelo se carga una sola vez al arrancar, no en cada consulta)
 4. Borra el mensaje de espera
 5. Envía la **imagen anotada** (zonas coloreadas + bboxes naranjas) con el resumen como caption
 

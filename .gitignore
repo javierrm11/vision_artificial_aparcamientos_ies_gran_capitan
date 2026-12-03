@@ -4,3 +4,4 @@ __pycache__/
 *.pt
 imgs/capturas/
 imgs/estado_actual.json
+presentacion/
