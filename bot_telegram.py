@@ -35,11 +35,9 @@ from detector_yolo import (
 # Cargamos el archivo de entorno local con las credenciales de seguridad (.env)
 load_dotenv()
 
-# Dataset de simulación visual: el bot recorre los frames en orden (1 → 2 → 3 → 4 → 1 ...)
+# Dataset de simulación visual: el bot recorre los frames en orden (1 → 2 → 3 → 1 ...)
 # para simular una transmisión en vivo que va cambiando en cada consulta.
-IMAGENES = [Path(f"imgs/{i}.png") for i in range(1, 5)]
-# Resolución de la cámara con la que se marcaron las zonas de spots.json
-RESOLUCION_CAMARA = (1280, 720)
+IMAGENES = [Path(f"imgs/{i}.png") for i in range(1, 4)]
 _ciclo_imagenes = itertools.cycle(IMAGENES)
 
 
@@ -64,16 +62,11 @@ def analizar_imagen() -> tuple[dict, bytes]:
     Simula la captura de la webcam, ejecuta la inferencia predictiva de YOLOv8
     y computa la matriz visual resultante mapeada en un flujo de bytes en memoria.
     """
-    # 1. Simulación del flujo de la cámara IP (rotación secuencial 1 → 2 → 3 → 4)
+    # 1. Simulación del flujo de la cámara IP (rotación secuencial 1 → 2 → 3)
     imagen_path = next(_ciclo_imagenes)
     frame = cv2.imread(str(imagen_path))
     if frame is None:
         raise FileNotFoundError(f"Fallo de E/S: No se pudo capturar el dispositivo de vídeo en {imagen_path}")
-
-    # Las zonas ROI están en píxeles de la cámara original: si la imagen tiene otro tamaño
-    # se reescala para que los polígonos coincidan con las plazas.
-    if (frame.shape[1], frame.shape[0]) != RESOLUCION_CAMARA:
-        frame = cv2.resize(frame, RESOLUCION_CAMARA, interpolation=cv2.INTER_AREA)
 
     # 2. Inferencia y procesamiento espacial geométrico consumiendo vuestras constantes
     boxes      = detectar(model, frame, conf=CONF_UMBRAL)
